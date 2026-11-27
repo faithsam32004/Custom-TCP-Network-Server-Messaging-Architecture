@@ -40,5 +40,15 @@ jobs:
       
       - name: fetch task definition
         run: aws ecs describe-task-definition --task-definition fargate --query taskDefinition > current-task-def.json
+
+      
+      - name: Render Amazon ECS task definition
+        id: render
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        with:
+          task-definition: current-task-def.json
+          container-name: fargate-app
+          image: 801132668497.dkr.ecr.us-east-1.amazonaws.com/chatapp:${{ github.sha }}
+
         
 
