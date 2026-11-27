@@ -17,6 +17,7 @@ jobs:
       - name: checkout
         uses: actions/checkout@v6
 
+
       - name: show token claims
         run: |
           TOKEN=$(curl -sH "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com" | jq -r .value)
@@ -37,5 +38,7 @@ jobs:
           docker push 801132668497.dkr.ecr.us-east-1.amazonaws.com/chatapp:${{github.sha}}
           docker push 801132668497.dkr.ecr.us-east-1.amazonaws.com/chatapp:latest
       
+      - name: fetch task definition
+        run: aws ecs describe-task-definition --task-definition fargate --query taskDefinition > current-task-def.json
         
 
