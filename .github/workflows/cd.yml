@@ -50,5 +50,12 @@ jobs:
           container-name: fargate-app
           image: 801132668497.dkr.ecr.us-east-1.amazonaws.com/chatapp:${{ github.sha }}
 
+      - name: Deploy to Amazon ECS
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v2
+        with:
+          task-definition: ${{ steps.render.outputs.task-definition }}
+          service: Chatapp-to-talk
+          cluster: chatapp
+          wait-for-service-stability: true
         
 
