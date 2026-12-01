@@ -1,0 +1,56 @@
+
+
+name: Continuous Deployment for ChatApp
+run-name: ${{github.actor}} is testing your actions.
+on:
+  push:
+    branches: [master]
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: checkout
+        uses: actions/checkout@v6
+
+
+      - name: login to AWS
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: arn:aws:iam::801132668497:role/github-actions-deploy
+          aws-region: us-east-1
+
+      - name: login to ECR
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: build and push
+        run: |
+          docker build -t 801132668497.dkr.ecr.us-east-1.amazonaws.com/chatapp:${{github.sha}} -t 801132668497.dkr.ecr.us-east-1.amazonaws.com/chatapp:latest .
+          docker push 801132668497.dkr.ecr.us-east-1.amazonaws.com/chatapp:${{github.sha}}
+          docker push 801132668497.dkr.ecr.us-east-1.amazonaws.com/chatapp:latest
+      
+      - name: fetch task definition
+        run: aws ecs describe-task-definition --task-definition fargate --query taskDefinition > current-task-def.json
+
+      
+      - name: Render Amazon ECS task definition
+        id: render
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        with:
+          task-definition: current-task-def.json
+          container-name: fargate-app
+          image: 801132668497.dkr.ecr.us-east-1.amazonaws.com/chatapp:${{ github.sha }}
+
+      - name: Deploy to Amazon ECS
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v2
+        with:
+          task-definition: ${{ steps.render.outputs.task-definition }}
+          service: Chatapp-to-talk
+          cluster: chatapp
+          wait-for-service-stability: true
+        
+
